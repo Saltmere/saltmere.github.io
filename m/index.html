@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  /m/ · "Arkadaşına meydan oku" yönlendirme sayfası (16.12.2026, Kağan onayı).
+  Kaynak: polisiye-ingilizce, yayin/site_taslak/m/index.html (bağlantı mantığı aynen; test tools/site/m_test.js).
+  Bağlantı: https://saltmere.github.io/m/?o=<oyun>&p=<bulmaca>[&s=…&r=…&h=…]&l=<dil>&ct=<tür>
+  - Kişisel veri yok. Sayfa hiçbir şeyi kaydetmez, hiçbir sunucuya göndermez; çerez, analiz, dış kaynak yok
+    (yazı tipleri sitenin kendi dosyaları).
+  - Telefonda açılınca uygulamayı bir kez kendiliğinden açmayı dener (saltmere://app/meydan?…; Android'de
+    intent:// ile). Uygulama açılmazsa mağazaya geçer. Geri gelinirse (#t) yeniden denemez; düğmeler hep durur.
+  - App Store: pt=129623482 + ct (meydan_<oyun> · meydan_cevap · gazete_<oyun>; bilinmeyen → meydan_<oyun>).
+    Google Play: referrer utm_campaign = ct.
+  - s, r, h uygulama bağlantısına olduğu gibi geçer (biçimi doğruysa); imzayı uygulama denetler.
+-->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0d1119">
+  <title>Saltmere</title>
+  <link rel="icon" href="/icon_32.png" sizes="32x32">
+  <style>
+    @font-face{font-family:'Playfair Display';src:url(/fonts/PlayfairDisplay-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
+    @font-face{font-family:Inter;src:url(/fonts/Inter-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+    @font-face{font-family:Inter;src:url(/fonts/Inter-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
+    :root{color-scheme:dark;
+      --abyss:#0d1119;--night:#121826;--card-top:#263149;--card-bot:#1b2436;--line:#2e3a52;
+      --gas:#d9a441;--gas-hi:#f2c46b;--brass-line:rgba(217,164,65,.35);--parch:#efe6d2;--muted:#a7b0c2;
+      --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+      --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+    *{box-sizing:border-box}
+    html,body{margin:0}
+    body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+      background:radial-gradient(120% 70% at 50% 0%,#1f2a40 0%,var(--night) 55%,var(--abyss) 100%);
+      color:var(--parch);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+    main{width:100%;max-width:24rem;text-align:center;padding:28px 20px 22px;border-radius:18px;
+      background:linear-gradient(var(--card-top),var(--card-bot));border:1px solid var(--brass-line);
+      box-shadow:0 18px 50px rgba(0,0,0,.45)}
+    .amblem{width:56px;height:56px;margin:0 auto 10px;display:block}
+    .kicker{color:var(--gas);letter-spacing:.16em;font-size:.75rem;font-weight:600;text-transform:uppercase}
+    h1{font-family:var(--serif);font-weight:600;font-size:1.6rem;line-height:1.25;margin:10px 0 8px;overflow-wrap:anywhere}
+    .etiket{display:inline-block;color:var(--gas-hi);font-weight:600;margin:0 0 20px;padding:3px 10px;
+      border:1px dashed var(--brass-line);border-radius:6px;font-size:.9rem;letter-spacing:.04em;overflow-wrap:anywhere}
+    .durum{min-height:1.4em;color:var(--muted);font-size:.85rem;margin:0 0 6px}
+    a.btn{display:block;margin:10px 0;padding:14px 16px;border-radius:12px;text-decoration:none;font-weight:600}
+    a.ana{background:linear-gradient(var(--gas-hi),#c8902c);color:#1b1408}
+    a.ikinci{border:1px solid var(--brass-line);color:var(--gas-hi);background:rgba(13,17,25,.35)}
+    a.btn:focus-visible{outline:2px solid var(--gas-hi);outline-offset:3px}
+    p.not{color:var(--muted);font-size:.85rem;margin:16px 0 0}
+    footer{margin-top:14px;font-size:.8rem}
+    footer a{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main>
+    <img class="amblem" src="/img/amblem.png" alt="" width="56" height="56">
+    <div class="kicker" id="kicker">SALTMERE · MEYDAN OKUMA</div>
+    <h1 id="baslik">Saltmere</h1>
+    <p class="etiket" id="etiket"></p>
+    <p class="durum" id="durum" aria-live="polite"></p>
+    <a class="btn ana" id="ac" href="#">Uygulamada aç</a>
+    <a class="btn ikinci" id="ios" href="https://apps.apple.com/app/id6823433186">App Store</a>
+    <a class="btn ikinci" id="play" href="https://play.google.com/store/apps/details?id=com.saltmere.app">Google Play</a>
+    <p class="not" id="not">Bağlantıda adın ya da hesabın yok; yalnızca bu bulmaca var.</p>
+    <footer><a href="/">saltmere.github.io</a></footer>
+  </main>
+  <script>
+    (function () {
+      var PT = '129623482'; // App Store sağlayıcı kodu (kampanya: meydan-okuma)
+      var OYUN = ['kasa', 'sifre', 'hatirla', 'takip'];
+      var q = new URLSearchParams(location.search);
+      var o = q.get('o'), p = q.get('p') || '', l = (q.get('l') || 'tr').slice(0, 6);
+      var SONUC = /^\d{1,5}\.\d{1,2}\.\d{1,2}$/, IMZA = /^[0-9a-f]{16}$/;
+      var ek = '';
+      ['s', 'r'].forEach(function (k) { var v = q.get(k); if (v && SONUC.test(v)) ek += '&' + k + '=' + v; });
+      if (ek && IMZA.test(q.get('h') || '')) ek += '&h=' + q.get('h'); else ek = '';
+      var cevap = /&r=/.test(ek);
+      if (OYUN.indexOf(o) < 0 || !/^[A-Za-z0-9._-]{1,24}$/.test(p)) { location.replace('/'); return; }
+      // Metinler uygulamanın ARB dosyalarından (meydanKicker, meydanKasa…, meydanGizlilik, meydanCevap*).
+      var M = {
+        tr: { k: 'MEYDAN OKUMA', ck: 'CEVAP', ac: 'Uygulamada aç', d: 'Uygulama açılıyor…',
+              not: 'Bağlantıda adın ya da hesabın yok; yalnızca bu bulmaca var.',
+              kasa: 'Bu kasayı açabilir misin?', sifre: 'Bu şifreli notu çözebilir misin?',
+              hatirla: 'Bu dosyayı hatırlıyor musun?', takip: "Silas'ı izini kaybetmeden takip edebilir misin?",
+              cevap: 'Meydan okumanı kabul ettim' },
+        es_419: { k: 'DESAFÍO', ck: 'RESPUESTA', ac: 'Abrir en la app', d: 'Abriendo la app…',
+              not: 'El enlace no lleva tu nombre ni tu cuenta; solo este acertijo.',
+              kasa: '¿Puedes abrir esta caja fuerte?', sifre: '¿Puedes descifrar esta nota?',
+              hatirla: '¿Recuerdas este expediente?', takip: '¿Puedes seguir a Silas sin perderle el rastro?',
+              cevap: 'Acepté tu reto' },
+        pt_BR: { k: 'DESAFIO', ck: 'RESPOSTA', ac: 'Abrir no app', d: 'Abrindo o app…',
+              not: 'O link não leva seu nome nem sua conta; só este enigma.',
+              kasa: 'Você consegue abrir este cofre?', sifre: 'Você consegue decifrar este bilhete?',
+              hatirla: 'Você se lembra deste dossiê?', takip: 'Você consegue seguir Silas sem perder o rastro?',
+              cevap: 'Aceitei seu desafio' },
+        az: { k: 'ÇAĞIRIŞ', ck: 'CAVAB', ac: 'Tətbiqdə aç', d: 'Tətbiq açılır…',
+              not: 'Keçiddə adın və ya hesabın yoxdur; yalnız bu tapmaca var.',
+              kasa: 'Bu seyfi aça bilərsənmi?', sifre: 'Bu şifrəli qeydi aça bilərsənmi?',
+              hatirla: 'Bu işi xatırlayırsanmı?', takip: 'Silası izini itirmədən izləyə bilərsənmi?',
+              cevap: 'Çağırışını qəbul etdim' },
+        ja: { k: '挑戦状', ck: '返答', ac: 'アプリで開く', d: 'アプリを開いています…',
+              not: 'リンクに名前やアカウントは含まれません。このパズルだけです。',
+              kasa: 'この金庫を開けられる？', sifre: 'この暗号メモを解ける？',
+              hatirla: 'この事件ファイル、覚えてる？', takip: '見失わずにSilasを尾行できる？',
+              cevap: '挑戦、受けて立った' },
+        ko: { k: '도전장', ck: '답장', ac: '앱에서 열기', d: '앱을 여는 중…',
+              not: '링크에는 이름이나 계정이 없어요. 이 퍼즐만 담겨요.',
+              kasa: '이 금고를 열 수 있겠어?', sifre: '이 암호 쪽지를 풀 수 있겠어?',
+              hatirla: '이 사건 파일 기억나?', takip: '놓치지 않고 Silas를 미행할 수 있겠어?',
+              cevap: '도전을 받아들였어' },
+        id: { k: 'TANTANGAN', ck: 'JAWABAN', ac: 'Buka di aplikasi', d: 'Membuka aplikasi…',
+              not: 'Tautan ini tidak memuat nama atau akunmu; hanya teka-teki ini.',
+              kasa: 'Bisakah kamu membuka brankas ini?', sifre: 'Bisakah kamu memecahkan catatan rahasia ini?',
+              hatirla: 'Apakah kamu ingat berkas ini?', takip: 'Bisakah kamu membuntuti Silas tanpa kehilangan jejak?',
+              cevap: 'Tantanganmu kuterima' },
+        vi: { k: 'THÁCH ĐẤU', ck: 'HỒI ÂM', ac: 'Mở trong ứng dụng', d: 'Đang mở ứng dụng…',
+              not: 'Liên kết không chứa tên hay tài khoản của bạn, chỉ có câu đố này.',
+              kasa: 'Bạn mở được két sắt này không?', sifre: 'Bạn giải được mảnh giấy mật mã này không?',
+              hatirla: 'Bạn còn nhớ hồ sơ này không?', takip: 'Bạn bám theo Silas được mà không mất dấu không?',
+              cevap: 'Tôi đã nhận lời thách đấu' },
+        fr: { k: 'DÉFI', ck: 'RÉPONSE', ac: 'Ouvrir dans l’app', d: 'Ouverture de l’app…',
+              not: 'Le lien ne contient ni ton nom ni ton compte, seulement cette énigme.',
+              kasa: 'Sauras-tu ouvrir ce coffre ?', sifre: 'Sauras-tu déchiffrer ce billet ?',
+              hatirla: 'Te souviens-tu de ce dossier ?', takip: 'Sauras-tu suivre Silas sans perdre sa trace ?',
+              cevap: 'J’ai relevé ton défi' }
+      };
+      if (!M[l]) l = 'tr';
+      var t = M[l];
+      document.documentElement.lang = l.replace('_', '-');
+      document.getElementById('kicker').textContent = 'SALTMERE · ' + (cevap ? t.ck : t.k);
+      document.getElementById('baslik').textContent = cevap ? t.cevap : t[o];
+      document.title = 'Saltmere · ' + (cevap ? t.cevap : t[o]);
+      document.getElementById('etiket').textContent = p;
+      document.getElementById('not').textContent = t.not;
+      var ac = document.getElementById('ac');
+      ac.textContent = t.ac;
+      var appQ = 'o=' + encodeURIComponent(o) + '&p=' + encodeURIComponent(p) + ek;
+      var app = 'saltmere://app/meydan?' + appQ;
+      ac.href = app;
+      var ctQ = q.get('ct') || '';
+      var ct = (ctQ === 'meydan_' + o || ctQ === 'gazete_' + o || ctQ === 'meydan_cevap') ? ctQ : 'meydan_' + o;
+      var ios = 'https://apps.apple.com/app/id6823433186?ct=' + ct + '&mt=8' + (PT ? '&pt=' + PT : '');
+      var play = 'https://play.google.com/store/apps/details?id=com.saltmere.app&referrer=' +
+        encodeURIComponent('utm_source=saltmere&utm_medium=paylasim&utm_campaign=' + ct);
+      document.getElementById('ios').href = ios;
+      document.getElementById('play').href = play;
+
+      // Telefonda bir kez kendiliğinden dene: uygulama açılırsa sayfa gizlenir; açılmazsa mağazaya geç.
+      var ua = navigator.userAgent || '';
+      var android = /Android/i.test(ua);
+      var iosCihaz = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      if (!(android || iosCihaz) || location.hash === '#t') return;
+      try { history.replaceState(null, '', location.pathname + location.search + '#t'); } catch (e) { return; }
+      var magaza = android ? play : ios, iptal = false, zaman;
+      function dur() { iptal = true; clearTimeout(zaman); }
+      document.addEventListener('visibilitychange', function () { if (document.hidden) dur(); });
+      window.addEventListener('pagehide', dur);
+      window.addEventListener('blur', dur);
+      document.getElementById('durum').textContent = t.d;
+      zaman = setTimeout(function () {
+        if (!iptal && !document.hidden) location.replace(magaza);
+      }, 2500);
+      location.href = android
+        ? 'intent://app/meydan?' + appQ + '#Intent;scheme=saltmere;package=com.saltmere.app;S.browser_fallback_url=' +
+          encodeURIComponent(play) + ';end'
+        : app;
+    })();
+  </script>
+</body>
+</html>
